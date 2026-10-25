@@ -2,6 +2,11 @@
 
 **From possibilities to priorities.**
 
+[![ci](https://github.com/JamesKevinJones/decidra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesKevinJones/decidra/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+![The GymBuddy sample backlog ranked by RICE score, with the working shown under each score](docs/img/backlog.png)
+
 Decidra is a small local web app that turns a feature backlog into a ranked,
 explainable priority list using the RICE framework. You enter estimates. Decidra
 calculates the scores, suggests an order, flags assumptions worth a second look,
@@ -35,6 +40,11 @@ other. They are not revenue, ROI or a guaranteed outcome.
 
 Equal scores are ordered by lower effort, then higher confidence, then the order
 the features were added.
+
+![Editing the Planner's effort from 2 to 4: all three features tie at 400 and the Planner drops from first to third](docs/img/rerank.gif)
+
+*Doubling the Planner's effort halves its score to 400. That makes a three-way tie,
+and lower effort settles the order.*
 
 ## What it does
 
@@ -152,6 +162,37 @@ server/
   claude.ts            the only code that calls Claude (Opus 5.5)
 ```
 
+## Tests and CI
+
+`npm test` runs 59 tests on Node's built-in runner in under a second, with no test
+framework installed. They cover the parts that must never be wrong:
+
+- **Scoring and ranking:** the workshop's golden number (800), confidence converted
+  from a percentage, every tie-break rule, and ties that floating point would
+  otherwise split.
+- **Decisions:** each assumption flag, sensitivity, and PM overrides that never
+  change a score or suggested rank, including clashing overrides.
+- **Storage:** round trips, plus unreadable or invalid saved data, which is backed up
+  instead of overwritten.
+- **Export:** CSV escaping, spreadsheet-formula neutralising and Unicode.
+- **The Claude review:** reply validation, the mock, and the server route's origin,
+  content-type and caching rules, all against a fake Claude. No test calls the API.
+
+[CI](.github/workflows/ci.yml) runs lint, the typecheck and build, and the tests on
+every push and pull request.
+
+## What broke and what I learned
+
+The workshop deck's own worked example shows the classic RICE bug: confidence used as
+80 instead of 0.8, giving 80,000 instead of 800. So the conversion lives in exactly
+one function with a test pinned to the golden number. A `type="number"` input reports
+an empty value for both "missing" and "abc", so the form couldn't tell the user which
+one they'd done; plain text inputs with their own validation fixed that. A quieter
+bug lived in the side panel: pressing inside a field and releasing over the backdrop
+closed the panel and lost the edit. That's fixed, but there's no browser test
+runner here, so it's a manual check in `docs/VERIFY.md`. The lesson: keep the maths
+pure and tested, and write down the checks a unit test can't reach.
+
 ## Known limitations
 
 - **Saved per browser, per device.** Data lives in that browser's localStorage.
@@ -197,3 +238,7 @@ server/
    summary.
 
 Click **Reset demo data** before you start.
+
+## Licence
+
+[MIT](LICENSE)
