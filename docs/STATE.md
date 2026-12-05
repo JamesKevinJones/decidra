@@ -10,8 +10,12 @@
 **2026-12-05, provider-agnostic review (uncommitted).** `LLM_BASE_URL` switches the
 review to `server/openai-compatible.ts`; unset keeps Claude. `ClaudeCaller` is now
 `LlmCaller`, reply source `'claude'` is now `'live'`. 63 tests, tsc, oxlint, build pass.
-Not checked in the browser or against a live provider. Next: one live review with
-Ollama, then commit.
+Live-tested with Ollama gemma3:4b in the browser: review renders, no cost line for
+non-Claude models. gemma3:4b loops under the JSON schema about half the time; the
+validator catches it. That run found two caller bugs, now fixed: max_tokens 16000 (let
+a loop run to fetch's 300 s timeout, now 4096) and timeouts reported as "Couldn't reach".
+Provider error messages are now shown. Use a bigger model than 4B for real reviews.
+Next: `/security-review`, push `feat/provider-agnostic-llm`, open a PR.
 
 All seven deck phases are done, plus the deck's optional AI extension, Option B:
 "Challenge my top 3", a devil's-advocate review by Claude Opus 5.5. Decidra runs

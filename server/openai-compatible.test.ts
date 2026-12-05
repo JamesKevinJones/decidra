@@ -39,6 +39,9 @@ test('calls chat completions with the schema and parses the reply', async () => 
   assert.equal((init.headers as Record<string, string>).Authorization, 'Bearer k')
   const body = JSON.parse(init.body as string)
   assert.equal(body.model, 'qwen3:4b')
+  // A reply is ~1.1k tokens. Claude's 16000 is a thinking budget; on a model with no
+  // thinking it only lets a repetition loop run until fetch's 300 s timeout.
+  assert.equal(body.max_tokens, 4096)
   assert.deepEqual(body.messages[0], { role: 'system', content: SYSTEM_PROMPT })
   assert.deepEqual(body.response_format.json_schema.schema, challengeSchema)
 })
@@ -61,4 +64,24 @@ test('LLM_BASE_URL selects the OpenAI-compatible caller', async () => {
   const call = pickCaller({ LLM_BASE_URL: 'http://x/v1', LLM_MODEL: 'm' }, fake.impl)
   await call(input)
   assert.equal(fake.calls.length, 1)
+})
+
+test('a fetch timeout is reported as a timeout, not as an unreachable host', async () => {
+  const failing = (code: string) =>
+    (async () => {
+      throw new TypeError('fetch failed', { cause: { code } })
+    }) as unknown as typeof fetch
+  const config = { baseUrl: 'http://x/v1', apiKey: '', model: 'm' }
+
+  await assert.rejects(makeOpenAICompatibleCaller(config, failing('UND_ERR_HEADERS_TIMEOUT'))(input), /timed out/)
+  await assert.rejects(makeOpenAICompatibleCaller(config, failing('ECONNREFUSED'))(input), /Couldn’t reach/)
+})
+
+test("a provider error shows the provider's own message", async () => {
+  const impl = (async () =>
+    new Response(JSON.stringify({ error: { message: 'prediction aborted, token repeat limit reached' } }), {
+      status: 500,
+    })) as unknown as typeof fetch
+  const call = makeOpenAICompatibleCaller({ baseUrl: 'http://x/v1', apiKey: '', model: 'm' }, impl)
+  await assert.rejects(call(input), /error 500: prediction aborted, token repeat limit reached/)
 })
