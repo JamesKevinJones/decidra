@@ -6,7 +6,7 @@ type Reply = {
   key: string
   result: ChallengeResult
   names: Map<string, string>
-  source: 'claude' | 'cache' | 'mock'
+  source: 'live' | 'cache' | 'mock'
   model?: string
   usage?: { input_tokens: number; output_tokens: number }
 }
@@ -63,9 +63,11 @@ export function ChallengePanel({ decided, flags }: { decided: Decided[]; flags: 
         <div>
           <h2 id="challenge-heading">Challenge my top {count === 1 ? 'priority' : count || 3}</h2>
           <p className="summary">
-            {live
-              ? 'Claude argues the other side of your top 3. Each review is one call to Claude Opus 5.5, roughly 5–8 cents.'
-              : 'Mock mode: rule-based text, no API calls. Set DECIDRA_AI=live in .env.local to use Claude.'}{' '}
+            {!live
+              ? 'Mock mode: rule-based text, no API calls. Set DECIDRA_AI=live in .env.local to use a model.'
+              : __DECIDRA_AI_MODEL__
+                ? `${__DECIDRA_AI_MODEL__} argues the other side of your top 3. Each review is one call to your configured provider.`
+                : 'Claude argues the other side of your top 3. Each review is one call to Claude Opus 5.5, roughly 5–8 cents.'}{' '}
             It never changes a score or a priority.
           </p>
         </div>
@@ -126,12 +128,14 @@ export function ChallengePanel({ decided, flags }: { decided: Decided[]; flags: 
           <p className="challenge-meta">
             {reply.source === 'mock' && 'Mock review. No API call was made.'}
             {reply.source === 'cache' && 'Same top 3 as an earlier review, so this reused it. No new API call.'}
-            {reply.source === 'claude' &&
+            {reply.source === 'live' &&
               reply.usage &&
-              `Reviewed by ${reply.model}: ${reply.usage.input_tokens.toLocaleString()} input and ${reply.usage.output_tokens.toLocaleString()} output tokens, about $${(
-                reply.usage.input_tokens * USD_PER_TOKEN_IN +
-                reply.usage.output_tokens * USD_PER_TOKEN_OUT
-              ).toFixed(3)}.`}{' '}
+              `Reviewed by ${reply.model}: ${reply.usage.input_tokens.toLocaleString()} input and ${reply.usage.output_tokens.toLocaleString()} output tokens${
+                // The price table is Claude Opus 5.5's; other providers' prices aren't known here.
+                reply.model?.startsWith('claude')
+                  ? `, about $${(reply.usage.input_tokens * USD_PER_TOKEN_IN + reply.usage.output_tokens * USD_PER_TOKEN_OUT).toFixed(3)}`
+                  : ''
+              }.`}{' '}
             AI suggestions are unverified. The PM decides.
           </p>
         </div>

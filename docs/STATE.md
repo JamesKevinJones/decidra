@@ -3,9 +3,15 @@
 > Updated at the end of every session, by whichever agent was driving.
 > Keep it under a page. This is a baton, not a diary.
 
-**Last updated:** 2026-10-07 by claude-code
+**Last updated:** 2026-12-05 by claude-code
 
 ## Where things stand
+
+**2026-12-05, provider-agnostic review (uncommitted).** `LLM_BASE_URL` switches the
+review to `server/openai-compatible.ts`; unset keeps Claude. `ClaudeCaller` is now
+`LlmCaller`, reply source `'claude'` is now `'live'`. 63 tests, tsc, oxlint, build pass.
+Not checked in the browser or against a live provider. Next: one live review with
+Ollama, then commit.
 
 All seven deck phases are done, plus the deck's optional AI extension, Option B:
 "Challenge my top 3", a devil's-advocate review by Claude Opus 5.5. Decidra runs

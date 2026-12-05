@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { challengeSchema, parseChallenge, SYSTEM_PROMPT, userPrompt } from '../src/challenge.ts'
-import type { ClaudeCaller } from './challenge-handler.ts'
+import type { LlmCaller } from './challenge-handler.ts'
 
 export const MODEL = 'claude-opus-5-5'
 
@@ -9,7 +9,7 @@ export const MODEL = 'claude-opus-5-5'
  * the SDK's own chain (ANTHROPIC_API_KEY, then an `ant auth login` profile).
  * The client is created on first use, so a missing key can't stop the dev server.
  */
-export function makeClaudeCaller(apiKey: string | undefined): ClaudeCaller {
+export function makeClaudeCaller(apiKey: string | undefined): LlmCaller {
   let client: Anthropic | undefined
 
   return async (input) => {

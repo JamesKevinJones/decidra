@@ -10,13 +10,13 @@ export type Usage = { input_tokens: number; output_tokens: number }
 
 export type ChallengeReply = {
   result: ChallengeResult
-  /** claude: a live call; cache: a previous live reply for identical input; mock: rules, no call. */
-  source: 'claude' | 'cache' | 'mock'
+  /** live: a model call; cache: a previous live reply for identical input; mock: rules, no call. */
+  source: 'live' | 'cache' | 'mock'
   model?: string
   usage?: Usage
 }
 
-export type ClaudeCaller = (input: ChallengeInput) => Promise<{ result: ChallengeResult; model: string; usage: Usage }>
+export type LlmCaller = (input: ChallengeInput) => Promise<{ result: ChallengeResult; model: string; usage: Usage }>
 
 export type HandlerRequest = {
   method: string | undefined
@@ -32,7 +32,7 @@ export type HandlerResponse = { status: number; body: ChallengeReply | { error: 
 // ponytail: in-memory and per dev-server process, capped at 50 entries; a restart clears it.
 const CACHE_LIMIT = 50
 
-export function createChallengeHandler(mode: 'live' | 'mock', callClaude: ClaudeCaller) {
+export function createChallengeHandler(mode: 'live' | 'mock', callModel: LlmCaller) {
   const cache = new Map<string, ChallengeReply>()
 
   return async function handle(req: HandlerRequest): Promise<HandlerResponse> {
@@ -62,8 +62,8 @@ export function createChallengeHandler(mode: 'live' | 'mock', callClaude: Claude
     if (cached) return { status: 200, body: { ...cached, source: 'cache' } }
 
     try {
-      const { result, model, usage } = await callClaude(input)
-      const reply: ChallengeReply = { result, source: 'claude', model, usage }
+      const { result, model, usage } = await callModel(input)
+      const reply: ChallengeReply = { result, source: 'live', model, usage }
       if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!)
       cache.set(key, reply)
       return { status: 200, body: reply }

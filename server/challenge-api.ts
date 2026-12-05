@@ -1,6 +1,6 @@
 import type { Connect, Plugin } from 'vite'
 import { createChallengeHandler } from './challenge-handler.ts'
-import { makeClaudeCaller } from './claude.ts'
+import type { LlmCaller } from './challenge-handler.ts'
 
 const MAX_BODY = 32_000
 
@@ -8,8 +8,8 @@ const MAX_BODY = 32_000
  * Adds POST /api/challenge to the dev and preview servers. The API key stays in
  * this Node process; the browser only ever sees the reply.
  */
-export function challengeApi(mode: 'live' | 'mock', apiKey: string | undefined): Plugin {
-  const handle = createChallengeHandler(mode, makeClaudeCaller(apiKey))
+export function challengeApi(mode: 'live' | 'mock', caller: LlmCaller): Plugin {
+  const handle = createChallengeHandler(mode, caller)
 
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     if (req.url !== '/api/challenge') return next()
