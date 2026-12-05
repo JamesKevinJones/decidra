@@ -4,14 +4,14 @@ import { sampleFeatures } from '../src/features.ts'
 import { rankFeatures } from '../src/scoring.ts'
 import { applyOverrides, assumptionFlags } from '../src/decisions.ts'
 import { buildChallengeInput, mockChallenge } from '../src/challenge.ts'
-import { createChallengeHandler, type ClaudeCaller } from './challenge-handler.ts'
+import { createChallengeHandler, type LlmCaller } from './challenge-handler.ts'
 
 const input = buildChallengeInput(applyOverrides(rankFeatures(sampleFeatures)), assumptionFlags(sampleFeatures))
 
 /** Stands in for Claude: counts calls, never touches the network. */
-const fakeClaude = (impl?: ClaudeCaller) => {
+const fakeClaude = (impl?: LlmCaller) => {
   const calls: unknown[] = []
-  const caller: ClaudeCaller = async (i) => {
+  const caller: LlmCaller = async (i) => {
     calls.push(i)
     if (impl) return impl(i)
     return { result: mockChallenge(i), model: 'claude-opus-5-5', usage: { input_tokens: 900, output_tokens: 700 } }
@@ -41,7 +41,7 @@ test('live mode calls Claude once, then serves identical input from the cache', 
   const handle = createChallengeHandler('live', claude.caller)
   const first = await handle(request())
   const second = await handle(request())
-  assert.equal('source' in first.body && first.body.source, 'claude')
+  assert.equal('source' in first.body && first.body.source, 'live')
   assert.equal('source' in second.body && second.body.source, 'cache')
   assert.equal(claude.calls.length, 1)
   // A changed backlog is a new question, so it's a new call.

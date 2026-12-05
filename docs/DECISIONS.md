@@ -112,3 +112,13 @@ true, add a new one that supersedes it and say so.
 **Consequences.** If the AI extension is added later, it goes behind a mock adapter and a server-side endpoint, never a key in the browser.
 
 ---
+
+## 2026-12-05: the review model is provider-agnostic
+
+The challenge handler depends on one `LlmCaller` contract. `server/claude.ts`
+(native SDK, keeps the safety fallback and effort settings) is the default;
+`LLM_BASE_URL` switches to `server/openai-compatible.ts`, which speaks the OpenAI
+chat completions format that OpenAI, Gemini, Groq, OpenRouter, Z.ai, Ollama and
+Anthropic's compat layer all accept. Plain `fetch`, no new dependency. The cost
+line in the UI only shows for Claude models, since other providers' prices are
+unknown here. Reason: a price rise or lost access shouldn't need a rewrite.

@@ -13,9 +13,11 @@ The tool recommends; the PM decides.
 - Framework: React 19, Vite 8 (create-vite react-ts template)
 - Styling: plain CSS in `src/index.css`, tokens on `:root`. No component library, no Tailwind.
 - Data: browser `localStorage`, key `decidra.features.v1`. No database.
-- AI (optional): "Challenge my top 3" calls Claude Opus 5.5 (`claude-opus-5-5`) via
-  `@anthropic-ai/sdk` from a Vite dev-server route in `server/`. Mock by default;
-  live only with `DECIDRA_AI=live` in `.env.local`.
+- AI (optional, provider-agnostic): "Challenge my top 3" calls a model from a Vite
+  dev-server route in `server/`. Default is Claude Opus 5.5 (`claude-opus-5-5`) via
+  `@anthropic-ai/sdk` (`server/claude.ts`); setting `LLM_BASE_URL` switches to any
+  OpenAI-compatible provider (`server/openai-compatible.ts`). Mock by default; live
+  only with `DECIDRA_AI=live` in `.env.local`.
 - Deploy: none. Runs on localhost only.
 
 ## Layout
@@ -33,7 +35,7 @@ src/
   ChallengePanel.tsx # the "Challenge my top 3" section
   *.test.ts         # node:test, run by `npm test` (no test framework installed)
   index.css         # all styles and design tokens
-server/             # Node only, never bundled: Vite plugin, request handler, Claude call
+server/             # Node only, never bundled: Vite plugin, request handler, model callers
 ```
 
 ## Rules
@@ -42,7 +44,8 @@ server/             # Node only, never bundled: Vite plugin, request handler, Cl
 2. Scores, ranking, flags, sensitivity and the summary are deterministic code. Never an LLM.
    The only AI is the optional review, which advises and never writes back.
 3. Don't add dependencies without asking. No auth, database, payments or cloud. Paid AI calls
-   only through `server/claude.ts`, only on an explicit click, never from tests.
+   only through the `server/` callers (`claude.ts`, `openai-compatible.ts`), only on an
+   explicit click, never from tests. Keep the provider swappable: no vendor-only call paths.
 4. Extend, don't rebuild. Run the checks in `docs/VERIFY.md` before reporting a phase done.
 5. A PM override never changes the calculated score or suggested rank.
 
